@@ -1,60 +1,59 @@
-# Análise Socioeconômica e de Saúde (TCC)
+# Análise Socioeconômica e de Saúde — TCC
 
-Este repositório contém o pipeline de dados desenvolvido para o Trabalho de Conclusão de Curso (TCC). O objetivo do projeto é extrair, processar e cruzar dados de internações hospitalares (DATASUS) com indicadores demográficos e de saneamento básico (IBGE/SIDRA) para o Estado de São Paulo.
+Repositório do projeto de TCC (IFSP — Análise e Desenvolvimento de Sistemas) dedicado à exploração e integração de bases de dados públicas de saúde e indicadores territoriais no estado de São Paulo.
 
----
+## Resumo para Avaliação (O que foi feito até agora)
 
-## 📚 O que são as Bases de Dados Utilizadas?
+Até o momento, o trabalho avançou na **aquisição, transformação e análise exploratória da base SIH/SUS de São Paulo (2025)**, com geração de tabelas e gráficos. **A etapa de integração e análise com os arquivos CSV socioeconômicos/demográficos do IBGE (`Socioeconomico/`) ainda não foi realizada** e fica registrada como próxima fase.
 
-Para garantir a fundamentação da análise, o projeto integra dados de três grandes sistemas de informações públicas do Brasil:
+### 1. O que já foi feito
+- **Extração e transformação do SIH/SUS (`tcc-datasus/SIH/src/`):**
+  - `extract.py`: estrutura para baixar e converter arquivos mensais de internações hospitalares do SIH/SUS (`RD` de SP).
+  - `transform.py`: processamento em lotes (`chunksize`) com renomeação de colunas, padronização do código de município de residência (6 dígitos) e marcação inicial de internações relacionadas a saneamento (`A0`, `A27`, `B65`, `A90`, `A91`) vs. outras causas, gerando `tcc-datasus/SIH/data/raw/sih_sp_2025_processado.csv`.
+  - `main.py`: orquestração do pipeline.
+- **Análise exploratória (`tcc-datasus/SIH/notebooks/01_exploracao_sih.ipynb`):**
+  - Análise de internações relacionadas ao saneamento vs. outras causas (volume, custo médio, mediana estimada, UTI, óbitos e CIDs principais).
+  - Análise por capítulos/letras da CID-10, maiores valores individuais de internação, estratificação por UTI (`Valor_UTI > 0`) vs. sem UTI e faixas de tempo de permanência (`Quantidade_Diarias`).
+  - Validação de datas (`Data_Internacao` vs. `Data_Saida`) e consistência de idade (`Idade` vs. `Data_Nascimento` e `Data_Internacao`).
+  - Recortes financeiro, territorial (municípios, prefixos de CEP, proporção de saneamento por região e auditoria de CEP na capital `355030`) e demográfico (faixa etária, sexo e raça/cor).
+- **Saídas geradas (`tcc-datasus/SIH/outputs/relatorios_sih_2025/`):**
+  - Tabelas exportadas em `csv/` e gráficos em `graficos/` (`01_saneamento_custos.png` a `07_perfil_demografico.png`).
 
-**1. Censo Demográfico (IBGE)**
-A pesquisa mais ampla sobre a população brasileira. Utilizamos os dados agregados por **Setores Censitários** (a menor divisão territorial mapeada pelo IBGE) para identificar com alta precisão características domiciliares e de renda em nível de bairro. Isso permite classificar regiões (Sede vs. Periferia) e mapear a desigualdade intraurbana detalhadamente.
+### 2. O que ainda não foi feito (Pendências)
+- **Processamento e cruzamento dos CSVs do IBGE (`Socioeconomico/`):** os arquivos socioeconômicos/demográficos ainda não foram carregados, tratados nem cruzados por código de município com os dados do SIH 2025.
+- **Indicadores populacionais e correlações socioeconômicas:** cálculo de taxas por habitante e análises integradas entre condições socioeconômicas/saneamento e demanda hospitalar dependem da etapa do IBGE.
 
-**2. SIDRA - Sistema IBGE de Recuperação Automática**
-É o banco de dados oficial do IBGE que centraliza e disponibiliza tabelas consolidadas de diversas pesquisas. Neste projeto, extraímos indicadores em nível **Municipal** para todo o Estado de São Paulo, focando nas infraestruturas que impactam a saúde:
-* **Tabela 4714**: População residente e estimativas demográficas.
-* **Tabela 6803**: Proporção de domicílios com abastecimento de água adequado.
-* **Tabela 6805**: Proporção de domicílios com esgotamento sanitário (rede geral).
-* **Tabela 10295**: Indicadores de rendimento e características domiciliares.
+## Estrutura de Pastas
 
-**3. SIH/DATASUS - Sistema de Informações Hospitalares**
-É o sistema do Ministério da Saúde responsável por registrar todas as internações financiadas pelo Sistema Único de Saúde (SUS) por meio da emissão da AIH (Autorização de Internação Hospitalar).
-* **O que utilizamos:** Os arquivos massivos de microdados de internações do Estado de São Paulo (2025).
-* **O que eles indicam:** Permitem analisar os motivos da internação (diagnósticos), custos, tempo de permanência e o desfecho do paciente — especialmente a coluna de **Óbito (MORTE)** —, permitindo cruzar a morbidade e mortalidade hospitalar com a precariedade sanitária apontada pelo IBGE.
+```text
+Proposta/
+├── Socioeconomico/                  # Bases socioeconômicas / IBGE (cruzamento ainda não executado)
+├── tcc-datasus/
+│   └── SIH/
+│       ├── data/
+│       │   └── raw/
+│       │       └── sih_sp_2025_processado.csv
+│       ├── notebooks/
+│       │   └── 01_exploracao_sih.ipynb
+│       ├── outputs/
+│       │   └── relatorios_sih_2025/
+│       │       ├── csv/
+│       │       └── graficos/
+│       └── src/
+│           ├── extract.py
+│           ├── transform.py
+│           └── main.py
+├── requirements.txt
+├── requirements_sem_pysus.txt
+└── README.md
 
----
+## Base Processada (`sih_sp_2025_processado.csv`) e Notebook Exploratório (`01_exploracao_sih.ipynb`)
 
-## 📂 Estrutura do Projeto
-
-O repositório foi modularizado em dois grandes blocos de análise:
-- **`Socioeconomico/Sidra/`**: Dedicado à extração e tratamento dos dados demográficos e de infraestrutura do IBGE.
-- **`tcc-datasus/SIH/`**: Focado no processamento das bases massivas de morbidade hospitalar do SUS.
-
-*Nota: As pastas `data/raw/` e `data/processed/` são ignoradas no versionamento do Git devido ao limite de tamanho de arquivos (Large File Storage), garantindo que apenas os códigos-fonte sejam versionados.*
-
----
-
-## ⚙️ Códigos de Extração e Transformação (ETL)
-
-### Módulo Socioeconômico (IBGE/SIDRA)
-* **`extract_sidra.py`**: Conecta-se à API ou fontes do IBGE para realizar o download automatizado das tabelas dos agregados (População, Água, Esgoto e Renda) e salva os arquivos brutos.
-* **`transform_sidra.py`**: Realiza a limpeza dos dados brutos do estado de São Paulo. Ele padroniza os cabeçalhos para o formato `snake_case`, remove sufixos desnecessários (como " - SP" dos nomes dos municípios) e exporta planilhas unificadas e prontas para cruzamento.
-
-### Módulo Saúde (DATASUS/SIH)
-* **`extract.py`**: Conecta-se ao FTP do DATASUS e realiza o download dos arquivos brutos mensais (em formato `.dbc`) de São Paulo, convertendo-os estruturalmente para iniciar o processamento.
-* **`transform.py`**: Desenvolvido para lidar com grandes volumes de dados (Big Data). Ele lê as bases estaduais do SIH em lotes (*chunks*), otimizando o uso de memória, aplica filtros de limpeza e consolida as internações em um arquivo CSV processado final.
-
----
-
-## 🚀 Como Executar
-
-1. Crie o ambiente virtual e instale as dependências:
-   ```bash
-   python -m venv .venv
-   source .venv/bin/activate
-   pip install -r requirements.txt
-
-2. Execute os scripts de extração nas pastas src/ para baixar os dados para a pasta data/raw/.
-
-3. Execute os scripts de transformação para gerar os dados limpos na pasta data/processed/.
+- **Base processada (`tcc-datasus/SIH/data/raw/sih_sp_2025_processado.csv`):**
+  - É o arquivo CSV gerado pelo processamento em lotes (`chunksize`) em `tcc-datasus/SIH/src/transform.py` (separador `;` e codificação UTF-8), reunindo os registros estaduais de internações hospitalares do SIH/SUS em São Paulo (2025).
+  - Padroniza campos relevantes da AIH/SIH (diagnósticos CID, valores de internação e UTI, quantidade de diárias, datas, idade, sexo, raça/cor, CEP, código de município de residência nos 6 primeiros dígitos e dados hospitalares).
+  - Cria a coluna `Grupo_Saneamento`, marcando como `Relacionada ao Saneamento` os registros com prefixos `A0`, `A27`, `B65`, `A90` e `A91` e como `Outras Causas` os demais, antes do cruzamento com os CSVs do IBGE em `Socioeconomico/`.
+- **Notebook exploratório (`tcc-datasus/SIH/notebooks/01_exploracao_sih.ipynb`):**
+  - É o caderno Jupyter executado no `.venv` que lê `sih_sp_2025_processado.csv` em lotes de `100.000` linhas para evitar estouro de memória.
+  - Analisa saneamento vs. outras causas, capítulos/letras da CID-10, maiores internações individuais, uso de UTI, tempo de permanência, validação de datas/idade e recortes financeiro, territorial (municípios, prefixos de CEP, proporção de saneamento e auditoria de CEP na capital `355030`) e demográfico.
+  - Exporta as tabelas para `tcc-datasus/SIH/outputs/relatorios_sih_2025/csv/` e os gráficos para `tcc-datasus/SIH/outputs/relatorios_sih_2025/graficos/` (`01_saneamento_custos.png` a `07_perfil_demografico.png`), preparando a base para a futura integração com os dados do IBGE.
